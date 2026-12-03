@@ -89,6 +89,22 @@
           "sha256": "6dd02206b7c8525f663fe501ca7aac9b594698d72481737f1b98c853cc461c1a"
         }
       }
+    },
+    "EA-F2": {
+      "kind": "fix",
+      "target": "EA-2",
+      "finding": "EA-A2-1",
+      "paths": [
+        "src/format.js",
+        "tests/unit/format.test.mjs"
+      ],
+      "packages": [],
+      "attackTests": {
+        "tests/attack/EA-2/EA-A2-1.test.mjs": {
+          "tests": null,
+          "sha256": "bac293df55182a0134a9606164864b966b3a08a34bd1ac7efd8c288ee5e3964e"
+        }
+      }
     }
   }
 }
