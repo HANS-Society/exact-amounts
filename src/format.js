@@ -5,7 +5,8 @@ const MAX = (1n << 256n) - 1n;
  *
  * The text is cut after `places` digits and never rounded, so it never shows more than `units`. An amount above 0
  * that is too small to show is written as "<" and the smallest amount `places` can show, such as "<0.01".
- * The rules are sections 1 and 3 of SPEC.md, and they are checked in that order.
+ * The rules are sections 1 and 3 of SPEC.md. They are checked in the order F1 to F6, so the rule that comes first
+ * decides what is thrown.
  *
  * @param {bigint} units The amount in base units, from 0 to 2^256 - 1.
  * @param {number} decimals How many of the amount's digits come after the point: an integer from 0 to 36.
@@ -46,16 +47,23 @@ export function formatAmount(units, decimals, options) {
   else if (group !== true && group !== false) throw new TypeError('group must be true or false');
 
   // Every digit is taken from the bigint's own decimal text: the amount is never made into a number.
+  // No regular expression is used: a match would change the RegExp statics, and those are global (B4).
   const digits = units.toString().padStart(decimals + 1, '0');
   const point = digits.length - decimals;
+  let end = point + places;
+  while (end > point && digits[end - 1] === '0') end -= 1;
   const whole = digits.slice(0, point);
-  const fraction = digits.slice(point, point + places).replace(/0+$/, '');
+  const fraction = digits.slice(point, end);
 
   // Dust: an amount above 0 is never written as 0.
   if (units > 0n && whole === '0' && fraction === '') {
     return places === 0 ? '<1' : `<0.${'0'.repeat(places - 1)}1`;
   }
 
-  const shown = group ? whole.replace(/\B(?=(?:[0-9]{3})+$)/g, ',') : whole;
+  let shown = whole;
+  if (group) {
+    shown = whole.slice(0, whole.length % 3 || 3);
+    for (let at = shown.length; at < whole.length; at += 3) shown += `,${whole.slice(at, at + 3)}`;
+  }
   return fraction === '' ? shown : `${shown}.${fraction}`;
 }
