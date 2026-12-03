@@ -1,0 +1,78 @@
+{
+  "format": "hans-factory-policy/1",
+  "competition": "exact-amounts",
+  "hosts": [
+    "app.joinhans.io",
+    "github.com",
+    "joinhans.io",
+    "nodejs.org",
+    "registry.npmjs.org",
+    "www.joinhans.io"
+  ],
+  "packages": [],
+  "limits": {
+    "maxFileBytes": 100000,
+    "maxLockfileBytes": 2000000,
+    "maxChangedFiles": 100,
+    "maxCodeLineLength": 500,
+    "maxBlobChars": 200,
+    "testTimeoutMs": 60000,
+    "outputBytes": 1000000,
+    "coverageLines": 80,
+    "minEdgeTests": 3
+  },
+  "style": {
+    "finalNewline": true,
+    "trailingSpace": false,
+    "tabs": false,
+    "maxLineLength": 120
+  },
+  "steps": [],
+  "publicTests": {
+    "tests/public/format.test.mjs": {
+      "tests": 6,
+      "sha256": "e85c6bf245b3847269b7ca3e11303136988a5c978f092c4ecda61f2ada49e094"
+    },
+    "tests/public/parse.test.mjs": {
+      "tests": 6,
+      "sha256": "e0f4ba8e17095904a9561efebd303be92c2ee5b42d5e23a52ee889b5160bd2d9"
+    }
+  },
+  "tasks": {
+    "EA-1": {
+      "kind": "build",
+      "paths": [
+        "src/parse.js",
+        "tests/unit/parse.test.mjs"
+      ],
+      "packages": [],
+      "dependsOn": [],
+      "tests": [
+        "tests/public/parse.test.mjs"
+      ]
+    },
+    "EA-2": {
+      "kind": "build",
+      "paths": [
+        "src/format.js",
+        "tests/unit/format.test.mjs"
+      ],
+      "packages": [],
+      "dependsOn": [],
+      "tests": [
+        "tests/public/format.test.mjs"
+      ]
+    },
+    "EA-A1": {
+      "kind": "attack",
+      "target": "EA-1"
+    },
+    "EA-A2": {
+      "kind": "attack",
+      "target": "EA-2"
+    },
+    "EA-V1": {
+      "kind": "verify"
+    }
+  }
+}
