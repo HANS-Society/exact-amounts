@@ -73,6 +73,22 @@
     },
     "EA-V1": {
       "kind": "verify"
+    },
+    "EA-F1": {
+      "kind": "fix",
+      "target": "EA-1",
+      "finding": "EA-A1-1",
+      "paths": [
+        "src/parse.js",
+        "tests/unit/parse.test.mjs"
+      ],
+      "packages": [],
+      "attackTests": {
+        "tests/attack/EA-1/EA-A1-1.test.mjs": {
+          "tests": null,
+          "sha256": "6dd02206b7c8525f663fe501ca7aac9b594698d72481737f1b98c853cc461c1a"
+        }
+      }
     }
   }
 }
