@@ -37,3 +37,19 @@ test('enforces the input length and uint256 boundaries exactly', () => {
   assert.equal(parseAmount('0.' + '0'.repeat(118), 0), 0n);
   assert.throws(() => parseAmount('0.' + '0'.repeat(119), 0), RangeError);
 });
+
+test('a rejected amount also preserves the previous regular expression match', () => {
+  for (const text of ['1,23.00', '1.001', String(1n << 256n)]) {
+    /(keep)(me)/.exec('before-keepme-after');
+    const before = [RegExp.input, RegExp.lastMatch, RegExp.$1, RegExp.$2];
+    let failure;
+    try {
+      parseAmount(text, 2);
+    } catch (error) {
+      failure = error;
+    }
+    const after = [RegExp.input, RegExp.lastMatch, RegExp.$1, RegExp.$2];
+    assert.ok(failure instanceof RangeError, text);
+    assert.deepEqual(after, before);
+  }
+});
