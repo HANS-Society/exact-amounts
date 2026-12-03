@@ -1,0 +1,16 @@
+{
+  "key": "EA-2",
+  "kind": "build",
+  "title": "Write an amount",
+  "ubai": 29250,
+  "hours": 3,
+  "dependsOn": [],
+  "paths": [
+    "src/format.js",
+    "tests/unit/format.test.mjs"
+  ],
+  "packages": [],
+  "tests": [
+    "tests/public/format.test.mjs"
+  ]
+}
