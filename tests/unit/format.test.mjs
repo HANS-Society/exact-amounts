@@ -19,6 +19,21 @@ function amounts(run) {
   return list;
 }
 
+test('the table of section 3', () => {
+  const rows = [
+    [0n, 18, undefined, '0'],
+    [1500000000000000000n, 18, undefined, '1.5'],
+    [UNITS, 18, undefined, '1,234.56789'],
+    [UNITS, 18, { group: false }, '1234.56789'],
+    [UNITS, 18, { places: 2 }, '1,234.56'],
+    [1999n, 3, { places: 2 }, '1.99'],
+    [2000000n, 6, undefined, '2'],
+    [1n, 18, { places: 2 }, '<0.01'],
+    [999999n, 6, { places: 0 }, '<1'],
+  ];
+  for (const [units, decimals, options, text] of rows) assert.equal(formatAmount(units, decimals, options), text);
+});
+
 test('units that are not a bigint are a TypeError (F1)', () => {
   for (const units of [1, 1.5, '1', null, undefined, true, {}, [1n], Object(1n)]) {
     assert.throws(() => formatAmount(units, 18), TypeError, inspect(units));
@@ -60,6 +75,8 @@ test('the rule that comes first decides what is thrown (B3)', () => {
   assert.throws(() => formatAmount(-1n, 1.5), TypeError, 'F2 before F3');
   assert.throws(() => formatAmount(-1n, 18, null), RangeError, 'F3 before F4');
   assert.throws(() => formatAmount(MAX + 1n, 18, { digits: 2 }), RangeError, 'F3 before F4');
+  assert.throws(() => formatAmount(-1n, 18, { group: 'yes' }), RangeError, 'F3 before F6');
+  assert.throws(() => formatAmount(1n, 37, null), RangeError, 'F2 before F4');
   assert.throws(() => formatAmount(1n, 37, { places: '2' }), RangeError, 'F2 before F5');
   assert.throws(() => formatAmount(1n, 2, { places: 3, digits: 2 }), TypeError, 'F4 before F5');
   assert.throws(() => formatAmount(1n, 2, { digits: 2, places: 3 }), TypeError, 'F4 before F5');
@@ -173,6 +190,30 @@ test('the arguments are left as they were, and the answer does not change (B4)',
   assert.equal(formatAmount(UNITS, 18, options), '1234.56');
   assert.equal(formatAmount(UNITS, 18, options), '1234.56');
   assert.deepEqual(options, { places: 2, group: false });
+});
+
+test('nothing global is changed: the last match of a regular expression stays as it was (B4)', () => {
+  const calls = [
+    () => formatAmount(UNITS, 18),
+    () => formatAmount(UNITS, 18, { places: 2, group: false }),
+    () => formatAmount(1000n, 3),
+    () => formatAmount(1n, 18, { places: 2 }),
+  ];
+  for (const call of calls) {
+    /probe/.test('probe');
+    call();
+    assert.equal(RegExp.lastMatch, 'probe');
+  }
+});
+
+test('an option behind an accessor is read once: the value checked is the value used (F5, F6)', () => {
+  const reads = { places: 0, group: 0 };
+  const options = {
+    get places() { reads.places += 1; return reads.places === 1 ? 2 : 99; },
+    get group() { reads.group += 1; return reads.group === 1 ? false : 'no'; },
+  };
+  assert.equal(formatAmount(UNITS, 18, options), '1234.56');
+  assert.deepEqual(reads, { places: 1, group: 1 });
 });
 
 test('nothing is lost: the text reads back to the same amount, in groups or plain (T1)', () => {
