@@ -1,6 +1,19 @@
 const MAX = (1n << 256n) - 1n;
 
 /**
+ * Whether `value` is of the kind `method` belongs to. A method such as `Map.prototype.has` reads what makes a value
+ * a `Map`, and throws for every other value, whatever prototype the value has now.
+ */
+function isOfKind(method, value) {
+  try {
+    method.call(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * An amount in base units as text: formatAmount(1500000000000000000n, 18) is "1.5".
  *
  * The text is cut after `places` digits and never rounded, so it never shows more than `units`. An amount above 0
@@ -31,6 +44,10 @@ export function formatAmount(units, decimals, options) {
     }
     const prototype = Object.getPrototypeOf(options);
     if (prototype !== null && prototype !== Object.getPrototypeOf({})) {
+      throw new TypeError('options must be a plain object');
+    }
+    // A Map or a Date stays one when its prototype is replaced, so the prototype alone cannot refuse it (F4).
+    if (isOfKind(Map.prototype.has, options) || isOfKind(Date.prototype.getTime, options)) {
       throw new TypeError('options must be a plain object');
     }
     given = Object.keys(options);
