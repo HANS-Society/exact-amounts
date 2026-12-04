@@ -101,6 +101,42 @@ test('options that are not a plain object are a TypeError (F4)', () => {
   for (const options of refused) assert.throws(() => formatAmount(UNITS, 18, options), TypeError, inspect(options));
 });
 
+test('a Map and a Date are refused whatever their prototype is now (F4)', () => {
+  class Table extends Map {}
+  class Day extends Date {}
+  const made = [
+    () => new Map(), () => new Map([['places', 2]]), () => Object.assign(new Map(), { places: 2 }), () => new Table(),
+    () => new Date(0), () => new Date(NaN), () => Object.assign(new Date(0), { group: false }), () => new Day(0),
+  ];
+  for (const make of made) {
+    for (const prototype of [null, Object.prototype]) {
+      const options = Object.setPrototypeOf(make(), prototype);
+      assert.throws(() => formatAmount(UNITS, 18, options), TypeError, inspect(options));
+    }
+  }
+  assert.throws(() => formatAmount(-1n, 18, Object.setPrototypeOf(new Map(), null)), RangeError, 'F3 before F4');
+});
+
+test('an object that only looks like a Map or a Date is still read as options (F4)', () => {
+  const hidden = { value: () => true };
+  const lookalike = Object.defineProperties({ places: 2 }, { has: hidden, get: hidden, getTime: hidden });
+  assert.equal(formatAmount(UNITS, 18, lookalike), '1,234.56');
+  assert.equal(formatAmount(UNITS, 18, { [Symbol.toStringTag]: 'Map', places: 2 }), '1,234.56');
+  assert.equal(formatAmount(UNITS, 18, { __proto__: null, [Symbol.toStringTag]: 'Date', group: false }), '1234.56789');
+  assert.equal(formatAmount(UNITS, 18, new Proxy({ places: 2 }, {})), '1,234.56');
+});
+
+test('refusing a Map or a Date leaves it as it was (B4)', () => {
+  const map = Object.setPrototypeOf(new Map([['places', 2]]), null);
+  const date = Object.setPrototypeOf(new Date(86400000), null);
+  assert.throws(() => formatAmount(UNITS, 18, map), TypeError);
+  assert.throws(() => formatAmount(UNITS, 18, date), TypeError);
+  assert.deepEqual([...Map.prototype.entries.call(map)], [['places', 2]]);
+  assert.equal(Date.prototype.getTime.call(date), 86400000);
+  assert.equal(Object.getPrototypeOf(map), null);
+  assert.equal(Object.getPrototypeOf(date), null);
+});
+
 test('a key that is not places or group is a TypeError, whatever its value (F4)', () => {
   for (const options of [{ digits: 2 }, { digits: undefined }, { places: 2, Places: 2 }, { '': 1 }, { 0: 1 }]) {
     assert.throws(() => formatAmount(UNITS, 18, options), TypeError, inspect(options));
